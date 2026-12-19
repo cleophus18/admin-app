@@ -1,6 +1,9 @@
 import { getFirestore } from 'firebase-admin/firestore';
 import { beforeUserCreated, beforeUserSignedIn } from 'firebase-functions/v2/identity';
 import { HttpsError } from 'firebase-functions/v2/https';
+import { initializeFirebaseAdmin } from './services/firebase.js';
+
+initializeFirebaseAdmin();
 
 export const denyPublicRegistration = beforeUserCreated(
   { region: 'us-central1' },
