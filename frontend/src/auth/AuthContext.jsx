@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import { createUserWithEmailAndPassword, onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { auth, firebaseConfigured } from '../lib/firebase.js';
 import { apiRequest } from '../lib/api.js';
 
@@ -11,6 +11,7 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
   const [profileError, setProfileError] = useState('');
   const checkedUid = useRef(null);
+  const registering = useRef(false);
 
   useEffect(() => {
     if (!firebaseConfigured) {
@@ -18,6 +19,14 @@ export function AuthProvider({ children }) {
       return undefined;
     }
     return onAuthStateChanged(auth, async (currentUser) => {
+      if (registering.current) {
+        checkedUid.current = null;
+        setUser(null);
+        setProfile(null);
+        setProfileError('');
+        setLoading(false);
+        return;
+      }
       if (!currentUser) {
         checkedUid.current = null;
         setUser(null);
@@ -50,6 +59,16 @@ export function AuthProvider({ children }) {
     loading,
     profileError,
     signIn: (email, password) => signInWithEmailAndPassword(auth, email, password),
+    signUp: async (email, password) => {
+      registering.current = true;
+      try {
+        const credential = await createUserWithEmailAndPassword(auth, email, password);
+        await signOut(auth);
+        return credential;
+      } finally {
+        registering.current = false;
+      }
+    },
     resetPassword: (email) => sendPasswordResetEmail(auth, email),
     signOut: () => signOut(auth)
   };

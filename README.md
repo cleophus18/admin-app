@@ -68,7 +68,7 @@ The UI never receives Firebase Admin credentials or website integration secrets.
 
 ## Security notes
 
-- Public registration has no UI; users without an active server-managed profile cannot access the API.
+- Self-service signup creates a Firebase Authentication identity only; it does not assign a role or business. An administrator must provision an active server-managed profile before the account can access the API.
 - Roles and tenant assignments are read from Firestore user profiles on the server, not trusted from browser input or custom claims.
 - Firestore rules deny direct client access. Data access goes through the Admin SDK and server-side authorization.
 - Business websites sign event requests using HMAC-SHA256 with a per-business secret. Secrets are encrypted at rest using `INTEGRATION_ENCRYPTION_KEY`; only the plaintext is returned once at provisioning. Requests include a timestamp and unique event ID; timestamp freshness and Firestore event IDs provide replay protection and idempotency.

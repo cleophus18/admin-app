@@ -4,9 +4,21 @@ import { ArrowRight, Command, LoaderCircle, LockKeyhole } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { firebaseConfigured } from '../lib/firebase.js';
 
-function getSignInErrorMessage(error) {
+function getAuthErrorMessage(error) {
   if (error.code === 'auth/invalid-credential') {
     return 'Firebase could not verify this email and password. Check your password or use Forgot password to reset it.';
+  }
+  if (error.code === 'auth/email-already-in-use') {
+    return 'An account already exists for this email. Sign in or use Forgot password to reset it.';
+  }
+  if (error.code === 'auth/weak-password') {
+    return 'Choose a stronger password with at least 6 characters.';
+  }
+  if (error.code === 'auth/invalid-email') {
+    return 'Enter a valid email address.';
+  }
+  if (error.code === 'auth/operation-not-allowed') {
+    return 'Email and password accounts are not enabled for this Firebase project.';
   }
   if (error.code === 'auth/too-many-requests') {
     return 'Too many sign-in attempts. Wait a few minutes before trying again.';
@@ -18,9 +30,11 @@ function getSignInErrorMessage(error) {
 }
 
 export default function LoginPage() {
-  const { user, profile, profileError, signIn, resetPassword } = useAuth();
+  const { user, profile, profileError, signIn, signUp, resetPassword } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [creatingAccount, setCreatingAccount] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -34,9 +48,21 @@ export default function LoginPage() {
     setNotice('');
     setSubmitting(true);
     try {
-      await signIn(email, password);
+      if (creatingAccount) {
+        if (password !== confirmPassword) {
+          setError('The passwords do not match.');
+          return;
+        }
+        await signUp(email.trim(), password);
+        setPassword('');
+        setConfirmPassword('');
+        setCreatingAccount(false);
+        setNotice('Your Firebase account was created. ORBIT access is not automatic; a platform administrator must provision your role and business before you can sign in.');
+      } else {
+        await signIn(email.trim(), password);
+      }
     } catch (err) {
-      setError(getSignInErrorMessage(err));
+      setError(getAuthErrorMessage(err));
     } finally {
       setSubmitting(false);
     }
@@ -57,7 +83,7 @@ export default function LoginPage() {
       await resetPassword(address);
       setNotice('If an account exists for this email, Firebase has sent a password reset link.');
     } catch (resetError) {
-      setError(getSignInErrorMessage(resetError));
+      setError(getAuthErrorMessage(resetError));
     } finally {
       setResettingPassword(false);
     }
@@ -81,17 +107,22 @@ export default function LoginPage() {
         <div className="w-full max-w-[390px]">
           <div className="mb-9 flex items-center gap-2 lg:hidden"><div className="grid h-9 w-9 place-items-center rounded-xl bg-brand text-white"><Command size={18} /></div><span className="font-bold">ORBIT.</span></div>
           <div className="mb-8 grid h-12 w-12 place-items-center rounded-2xl bg-brand/[.08] text-brand"><LockKeyhole size={21} /></div>
-          <div className="text-[26px] font-semibold tracking-tight">Welcome back</div>
-          <p className="mt-2 text-sm text-muted">Sign in to your private workspace.</p>
+          <div className="text-[26px] font-semibold tracking-tight">{creatingAccount ? 'Create your account' : 'Welcome back'}</div>
+          <p className="mt-2 text-sm text-muted">{creatingAccount ? 'Create an email and password with Firebase.' : 'Sign in to your private workspace.'}</p>
           {!firebaseConfigured && <div className="mt-6 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-800">Firebase client settings are missing. Copy <code>frontend/.env.example</code> to <code>frontend/.env</code> and configure your project.</div>}
           {(error || profileError) && <div role="alert" className="mt-5 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">{error || profileError}</div>}
           {notice && <div role="status" className="mt-5 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">{notice}</div>}
           <form onSubmit={handleSubmit} className="mt-7 space-y-5">
             <label className="block"><span className="mb-2 block text-xs font-semibold text-slate-700">Email address</span><input required type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@company.com" className="form-input" /></label>
-            <div className="block"><div className="mb-2 flex items-center justify-between text-xs font-semibold text-slate-700"><label htmlFor="login-password">Password</label><button type="button" disabled={resettingPassword || !firebaseConfigured} onClick={handlePasswordReset} className="font-medium text-brand hover:text-indigo-700 disabled:opacity-60">{resettingPassword ? 'Sending reset email…' : 'Forgot password?'}</button></div><input id="login-password" required type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Enter your password" className="form-input" /></div>
-            <button disabled={submitting || !firebaseConfigured} className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60">{submitting ? <LoaderCircle size={17} className="animate-spin" /> : <>Sign in <ArrowRight size={16} /></>}</button>
+            <div className="block"><div className="mb-2 flex items-center justify-between text-xs font-semibold text-slate-700"><label htmlFor="login-password">Password</label>{!creatingAccount && <button type="button" disabled={resettingPassword || !firebaseConfigured} onClick={handlePasswordReset} className="font-medium text-brand hover:text-indigo-700 disabled:opacity-60">{resettingPassword ? 'Sending reset email…' : 'Forgot password?'}</button>}</div><input id="login-password" required type="password" autoComplete={creatingAccount ? 'new-password' : 'current-password'} value={password} onChange={(event) => setPassword(event.target.value)} placeholder={creatingAccount ? 'Create a password' : 'Enter your password'} className="form-input" /></div>
+            {creatingAccount && <label className="block"><span className="mb-2 block text-xs font-semibold text-slate-700">Confirm password</span><input required type="password" autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} placeholder="Enter your password again" className="form-input" /></label>}
+            <button disabled={submitting || !firebaseConfigured} className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60">{submitting ? <LoaderCircle size={17} className="animate-spin" /> : <>{creatingAccount ? 'Create account' : 'Sign in'} <ArrowRight size={16} /></>}</button>
           </form>
-          <div className="mt-7 border-t border-slate-100 pt-5 text-center text-xs text-slate-400">Access is provisioned by your platform administrator. Public registration is disabled.</div>
+          <div className="mt-6 text-center text-xs text-slate-500">{creatingAccount ? 'Creating a Firebase account does not grant ORBIT dashboard access.' : 'Access is provisioned by your platform administrator.'}</div>
+          <div className="mt-4 border-t border-slate-100 pt-5 text-center text-xs text-slate-500">
+            {creatingAccount ? 'Already have an account? ' : 'Need a new account? '}
+            <button type="button" onClick={() => { setCreatingAccount(!creatingAccount); setError(''); setNotice(''); setPassword(''); setConfirmPassword(''); }} className="font-semibold text-brand hover:text-indigo-700">{creatingAccount ? 'Sign in' : 'Create account'}</button>
+          </div>
         </div>
       </section>
     </div>
