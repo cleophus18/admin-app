@@ -6,7 +6,7 @@ import { firebaseConfigured } from '../lib/firebase.js';
 
 function getSignInErrorMessage(error) {
   if (error.code === 'auth/invalid-credential') {
-    return 'Firebase could not verify this email and password. Check the password, or create this account first in Firebase Console > Authentication > Users. The first ORBIT administrator must also have an active user profile.';
+    return 'Firebase could not verify this email and password. Check your password or use Forgot password to reset it.';
   }
   if (error.code === 'auth/too-many-requests') {
     return 'Too many sign-in attempts. Wait a few minutes before trying again.';
@@ -18,17 +18,20 @@ function getSignInErrorMessage(error) {
 }
 
 export default function LoginPage() {
-  const { user, profile, profileError, signIn } = useAuth();
+  const { user, profile, profileError, signIn, resetPassword } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [resettingPassword, setResettingPassword] = useState(false);
 
   if (user && profile) return <Navigate to={profile.role === 'super_admin' ? '/' : `/business/${profile.businessId}`} replace />;
 
   async function handleSubmit(event) {
     event.preventDefault();
     setError('');
+    setNotice('');
     setSubmitting(true);
     try {
       await signIn(email, password);
@@ -36,6 +39,27 @@ export default function LoginPage() {
       setError(getSignInErrorMessage(err));
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handlePasswordReset() {
+    const address = email.trim();
+    if (!address) {
+      setError('Enter your email address first, then choose Forgot password.');
+      setNotice('');
+      return;
+    }
+
+    setError('');
+    setNotice('');
+    setResettingPassword(true);
+    try {
+      await resetPassword(address);
+      setNotice('If an account exists for this email, Firebase has sent a password reset link.');
+    } catch (resetError) {
+      setError(getSignInErrorMessage(resetError));
+    } finally {
+      setResettingPassword(false);
     }
   }
 
@@ -61,9 +85,10 @@ export default function LoginPage() {
           <p className="mt-2 text-sm text-muted">Sign in to your private workspace.</p>
           {!firebaseConfigured && <div className="mt-6 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-800">Firebase client settings are missing. Copy <code>frontend/.env.example</code> to <code>frontend/.env</code> and configure your project.</div>}
           {(error || profileError) && <div role="alert" className="mt-5 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">{error || profileError}</div>}
+          {notice && <div role="status" className="mt-5 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">{notice}</div>}
           <form onSubmit={handleSubmit} className="mt-7 space-y-5">
             <label className="block"><span className="mb-2 block text-xs font-semibold text-slate-700">Email address</span><input required type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@company.com" className="form-input" /></label>
-            <label className="block"><span className="mb-2 block text-xs font-semibold text-slate-700">Password</span><input required type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Enter your password" className="form-input" /></label>
+            <label className="block"><span className="mb-2 flex items-center justify-between text-xs font-semibold text-slate-700"><span>Password</span><button type="button" disabled={resettingPassword || !firebaseConfigured} onClick={handlePasswordReset} className="font-medium text-brand hover:text-indigo-700 disabled:opacity-60">{resettingPassword ? 'Sending reset email…' : 'Forgot password?'}</button></span><input required type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Enter your password" className="form-input" /></label>
             <button disabled={submitting || !firebaseConfigured} className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60">{submitting ? <LoaderCircle size={17} className="animate-spin" /> : <>Sign in <ArrowRight size={16} /></>}</button>
           </form>
           <div className="mt-7 border-t border-slate-100 pt-5 text-center text-xs text-slate-400">Access is provisioned by your platform administrator. Public registration is disabled.</div>

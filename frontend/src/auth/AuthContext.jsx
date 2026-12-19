@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import { onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { auth, firebaseConfigured } from '../lib/firebase.js';
 import { apiRequest } from '../lib/api.js';
 
@@ -50,6 +50,7 @@ export function AuthProvider({ children }) {
     loading,
     profileError,
     signIn: (email, password) => signInWithEmailAndPassword(auth, email, password),
+    resetPassword: (email) => sendPasswordResetEmail(auth, email),
     signOut: () => signOut(auth)
   };
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
