@@ -4,6 +4,19 @@ import { ArrowRight, Command, LoaderCircle, LockKeyhole } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { firebaseConfigured } from '../lib/firebase.js';
 
+function getSignInErrorMessage(error) {
+  if (error.code === 'auth/invalid-credential') {
+    return 'Firebase could not verify this email and password. Check the password, or create this account first in Firebase Console > Authentication > Users. The first ORBIT administrator must also have an active user profile.';
+  }
+  if (error.code === 'auth/too-many-requests') {
+    return 'Too many sign-in attempts. Wait a few minutes before trying again.';
+  }
+  if (error.code === 'auth/network-request-failed') {
+    return 'Could not reach Firebase Authentication. Check your internet connection and try again.';
+  }
+  return error.message || 'Unable to sign in.';
+}
+
 export default function LoginPage() {
   const { user, profile, profileError, signIn } = useAuth();
   const [email, setEmail] = useState('');
@@ -20,7 +33,7 @@ export default function LoginPage() {
     try {
       await signIn(email, password);
     } catch (err) {
-      setError(err.message || 'Unable to sign in.');
+      setError(getSignInErrorMessage(err));
     } finally {
       setSubmitting(false);
     }
