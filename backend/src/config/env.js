@@ -4,7 +4,16 @@ const projectId = process.env.FIREBASE_PROJECT_ID || process.env.GCLOUD_PROJECT 
 
 const schema = z.object({
   PORT: z.coerce.number().int().positive().default(3000),
-  FRONTEND_ORIGIN: z.string().url().default(projectId ? `https://${projectId}.web.app` : 'http://localhost:5173'),
+  FRONTEND_ORIGIN: z.string().default('https://orbit-platform-2026.web.app,http://localhost:5173').transform((value) => (
+    [...new Set(value.split(',').map((origin) => origin.trim().replace(/\/+$/, '')).filter(Boolean))]
+  )).refine((origins) => origins.length > 0 && origins.every((origin) => {
+    try {
+      const url = new URL(origin);
+      return ['http:', 'https:'].includes(url.protocol) && url.origin === origin;
+    } catch {
+      return false;
+    }
+  }), 'must contain comma-separated HTTP(S) origins without paths'),
   FIREBASE_PROJECT_ID: z.string().min(1).default(projectId || 'local-project'),
   WEBHOOK_CLOCK_TOLERANCE_SECONDS: z.coerce.number().int().positive().default(300)
 });

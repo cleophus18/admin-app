@@ -10,9 +10,15 @@ import integrationRoutes from './routes/integrations.js';
 const config = getConfig();
 initializeFirebaseAdmin();
 const app = express();
+const allowedOrigins = new Set([
+  ...config.FRONTEND_ORIGIN,
+  'https://orbit-platform-2026.web.app'
+]);
 
 app.disable('x-powered-by');
-app.use(cors({ origin: config.FRONTEND_ORIGIN }));
+app.use(cors({
+  origin: (origin, callback) => callback(null, !origin || allowedOrigins.has(origin))
+}));
 app.use(express.json({
   limit: '256kb',
   verify: (req, res, buffer) => {

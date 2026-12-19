@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Copy, KeyRound, LoaderCircle, ShieldCheck } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import AppShell from '../components/AppShell.jsx';
-import { apiRequest } from '../lib/api.js';
+import { apiBaseUrl, apiRequest } from '../lib/api.js';
 
 const defaults = { name: '', description: '', category: '', websiteUrl: '', logoUrl: '', primaryColor: '#5145e5', adminName: '', adminEmail: '', temporaryPassword: '', features: ['activity'] };
 
@@ -47,7 +47,7 @@ export default function CreateBusinessPage() {
         <h1 className="mt-5 text-2xl font-semibold">Workspace is ready</h1>
         <p className="mt-2 text-sm leading-6 text-muted"><strong>{result.business.name}</strong> and its administrator account have been created. Save the integration secret now; it will not be shown again.</p>
         <div className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4"><div className="flex items-center gap-2 text-xs font-semibold text-amber-900"><KeyRound size={15} /> Website integration secret</div><code className="mt-3 block break-all rounded-lg bg-white/80 p-3 text-xs text-slate-700">{result.integrationSecret}</code><button onClick={() => navigator.clipboard.writeText(result.integrationSecret)} className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-amber-900"><Copy size={13} /> Copy secret</button></div>
-        <div className="mt-4 rounded-xl bg-slate-50 p-4 text-xs leading-6 text-slate-600"><div><strong>Administrator:</strong> {result.administrator.email}</div><div><strong>Business ID:</strong> {result.business.id}</div><div><strong>Webhook:</strong> POST /api/integrations/{result.business.id}/events</div></div>
+        <div className="mt-4 rounded-xl bg-slate-50 p-4 text-xs leading-6 text-slate-600"><div><strong>Administrator:</strong> {result.administrator.email}</div><div><strong>Business ID:</strong> {result.business.id}</div><div><strong>Webhook:</strong> POST {apiBaseUrl}/integrations/{result.business.id}/events</div></div>
         <button onClick={() => navigate(`/business/${result.business.id}`)} className="mt-6 inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2.5 text-xs font-semibold text-white">Open workspace <ArrowRight size={14} /></button>
       </div>
     </AppShell>
