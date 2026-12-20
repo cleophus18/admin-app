@@ -16,6 +16,8 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/sign-in" element={<LoginPage />} />
+      <Route path="/signin" element={<LoginPage />} />
       <Route path="/" element={<ProtectedRoute><HomeRoute /></ProtectedRoute>} />
       <Route path="/businesses" element={<ProtectedRoute role="super_admin"><BusinessesPage /></ProtectedRoute>} />
       <Route path="/businesses/new" element={<ProtectedRoute role="super_admin"><CreateBusinessPage /></ProtectedRoute>} />
