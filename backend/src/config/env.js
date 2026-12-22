@@ -15,6 +15,10 @@ const schema = z.object({
     }
   }), 'must contain comma-separated HTTP(S) origins without paths'),
   FIREBASE_PROJECT_ID: z.string().min(1).default(projectId || 'local-project'),
+  INITIAL_SUPER_ADMIN_SETUP_KEY: z.string().default('').refine(
+    (value) => value.length === 0 || value.length >= 32,
+    'must be empty or at least 32 characters'
+  ),
   WEBHOOK_CLOCK_TOLERANCE_SECONDS: z.coerce.number().int().positive().default(300)
 });
 
