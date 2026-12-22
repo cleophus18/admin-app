@@ -16,7 +16,9 @@ For local development, copy `frontend/.env.example` to `frontend/.env` and set `
 
 The frontend gets a Firebase ID token from Firebase Client Auth and sends it as `Authorization: Bearer <token>` on API requests. The backend verifies the token and checks the user's active Firestore profile. The centralized API client builds the `/api/auth/me`, `/api/businesses`, and business-scoped API URLs from `VITE_API_URL`.
 
-The backend CORS allowlist includes the Firebase Hosting origin `https://orbit-platform-2026.web.app`; `FRONTEND_ORIGIN` adds comma-separated origins such as `http://localhost:5173`. Set Render's `FRONTEND_ORIGIN` to `https://orbit-platform-2026.web.app,http://localhost:5173` if both should be explicit, then redeploy the backend. The currently running Render build still advertises localhost only; it must redeploy this backend change before browser requests from Hosting will pass CORS. Keep `GOOGLE_APPLICATION_CREDENTIALS` pointed at the Render Secret File (`/etc/secrets/firebase-admin.json`); never put service-account credentials in frontend variables or source control.
+The initial administrator setup page is `/setup`. It requires `INITIAL_SUPER_ADMIN_SETUP_KEY` to be configured as a backend-only secret with at least 32 characters. Generate a key with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` and configure it in the backend environment (for production, use the Render secret/environment settings). The server creates the Firebase Auth user, generates the UID, and atomically saves the `userProfiles/{uid}` record with `role: super_admin` and `status: active`. The setup can only complete once; remove the setup key from the backend after the initial account is created. Do not put this key in frontend environment variables or source control. The role and status are deliberately assigned by the server, not chosen by the browser.
+
+The backend CORS allowlist includes the Firebase Hosting origin `https://orbit-platform-2026.web.app`; `FRONTEND_ORIGIN` adds comma-separated origins such as `http://localhost:5173`. Set Render's `FRONTEND_ORIGIN` to `https://orbit-platform-2026.web.app,http://localhost:5173` if both should be explicit, and redeploy after backend changes. Keep `GOOGLE_APPLICATION_CREDENTIALS` pointed at the Render Secret File (`/etc/secrets/firebase-admin.json`); never put service-account credentials in frontend variables or source control.
 
 Deploy frontend changes with:
 
@@ -83,7 +85,7 @@ Requirements: Node.js 20+ and a Firebase project (or Firebase emulators).
 1. Copy `frontend/.env.example` to `frontend/.env` and set Firebase web app values plus the local `VITE_API_URL`. `frontend/.env.production` contains public Firebase web-app settings and the Render API base; these are not server secrets.
 2. Copy `backend/.env.example` to `backend/.env`. Configure `GOOGLE_APPLICATION_CREDENTIALS` to a Firebase service-account file outside the repository, `FRONTEND_ORIGIN` to allowed local/production origins, and a random 32-byte hex `INTEGRATION_ENCRYPTION_KEY`.
 3. Install and start with `npm install` and `npm run dev`.
-4. Create the initial Super Admin user in Firebase Console, then bootstrap that existing UID with the backend service credentials:
+4. For a new installation, configure `INITIAL_SUPER_ADMIN_SETUP_KEY` on the backend, open `/setup`, and create the initial platform administrator. The server stores its generated UID, email, display name, role, and status in Firestore. Remove the setup key after this one-time flow. For an existing Firebase Auth user, bootstrap its UID with the backend service credentials instead:
 
    ```sh
    npm run bootstrap:super-admin -w backend -- <firebase-auth-uid>

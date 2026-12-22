@@ -12,7 +12,7 @@ export function AuthProvider({ children }) {
   const [profileError, setProfileError] = useState('');
   const checkedUid = useRef(null);
   const registering = useRef(false);
-  const signingRole = useRef(null);
+  const signInPending = useRef(false);
 
   useEffect(() => {
     if (!firebaseConfigured) {
@@ -36,14 +36,14 @@ export function AuthProvider({ children }) {
         setLoading(false);
         return;
       }
+      if (signInPending.current) return;
       if (checkedUid.current === currentUser.uid) return;
       checkedUid.current = currentUser.uid;
       setUser(currentUser);
       setProfile(null);
       setProfileError('');
       try {
-        const roleQuery = signingRole.current ? `?role=${encodeURIComponent(signingRole.current)}` : '';
-        const result = await apiRequest(`/auth/me${roleQuery}`);
+        const result = await apiRequest('/auth/me');
         setProfile(result.user);
       } catch (error) {
         checkedUid.current = null;
@@ -63,10 +63,12 @@ export function AuthProvider({ children }) {
     loading,
     profileError,
     signIn: async (email, password, role) => {
-      signingRole.current = role;
+      signInPending.current = true;
       try {
-        await signInWithEmailAndPassword(auth, email, password);
+        const credential = await signInWithEmailAndPassword(auth, email, password);
         const result = await apiRequest(`/auth/me?role=${encodeURIComponent(role)}`);
+        checkedUid.current = credential.user.uid;
+        setUser(credential.user);
         setProfile(result.user);
         setProfileError('');
         return result.user;
@@ -77,7 +79,7 @@ export function AuthProvider({ children }) {
         setProfile(null);
         throw error;
       } finally {
-        signingRole.current = null;
+        signInPending.current = false;
       }
     },
     signUp: async (email, password) => {

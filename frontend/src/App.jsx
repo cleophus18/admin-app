@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import ProtectedRoute from './auth/ProtectedRoute.jsx';
 import { useAuth } from './auth/AuthContext.jsx';
 import LoginPage from './pages/LoginPage.jsx';
+import InitialAdminSetupPage from './pages/InitialAdminSetupPage.jsx';
 import PlatformDashboard from './pages/PlatformDashboard.jsx';
 import BusinessesPage from './pages/BusinessesPage.jsx';
 import CreateBusinessPage from './pages/CreateBusinessPage.jsx';
@@ -18,6 +19,7 @@ export default function App() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/sign-in" element={<LoginPage />} />
       <Route path="/signin" element={<LoginPage />} />
+      <Route path="/setup" element={<InitialAdminSetupPage />} />
       <Route path="/" element={<ProtectedRoute><HomeRoute /></ProtectedRoute>} />
       <Route path="/businesses" element={<ProtectedRoute role="super_admin"><BusinessesPage /></ProtectedRoute>} />
       <Route path="/businesses/new" element={<ProtectedRoute role="super_admin"><CreateBusinessPage /></ProtectedRoute>} />
