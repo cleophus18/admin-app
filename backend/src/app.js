@@ -39,7 +39,15 @@ app.use('/api/enquiries', enquiryRoutes);
 app.use((req, res) => res.status(404).json({ error: 'Route not found.' }));
 app.use((error, req, res, next) => {
   const status = Number.isInteger(error.status) && error.status >= 400 && error.status < 500 ? error.status : 500;
-  if (status >= 500) console.error('Request failed:', { name: error.name, status });
+  if (status >= 500) {
+    console.error('Request failed:', {
+      name: error.name,
+      code: typeof error.code === 'string' ? error.code : undefined,
+      method: req.method,
+      path: req.path,
+      status
+    });
+  }
   if (res.headersSent) return next(error);
   return res.status(status).json({ error: status === 400 ? 'Invalid request body.' : 'An unexpected server error occurred.' });
 });
