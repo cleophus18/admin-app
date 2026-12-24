@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { z } from 'zod';
 import { getConfig } from '../config/env.js';
+import { integrationLimiter } from '../middleware/rateLimits.js';
 import { decryptSecret } from '../services/credentials.js';
 
 const router = Router();
@@ -13,7 +14,7 @@ const eventSchema = z.object({
   data: z.record(z.string(), z.unknown()).default({})
 }).strict();
 
-router.post('/:businessId/events', async (req, res, next) => {
+router.post('/:businessId/events', integrationLimiter, async (req, res, next) => {
   try {
     const timestampHeader = req.get('x-integration-timestamp') ?? '';
     const signatureHeader = req.get('x-integration-signature') ?? '';

@@ -1,6 +1,9 @@
 {
   "name": "orbit-platform",
   "private": true,
+  "engines": {
+    "node": "22.x"
+  },
   "workspaces": [
     "frontend",
     "backend"
@@ -8,7 +11,10 @@
   "scripts": {
     "dev": "concurrently \"npm run dev -w backend\" \"npm run dev -w frontend\"",
     "build": "npm run build -w frontend",
-    "start": "npm run start -w backend"
+    "start": "npm run start -w backend",
+    "test": "npm run test -w backend",
+    "deploy:hosting": "firebase deploy --only hosting",
+    "deploy:firestore-rules": "firebase deploy --only firestore:rules"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"

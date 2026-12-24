@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: orbit-platform-api
+    runtime: node
+    buildCommand: npm ci
+    startCommand: npm run start -w backend
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: FRONTEND_URL
+        value: https://orbit-platform-2026.web.app
+      - key: FRONTEND_ORIGIN
+        value: http://localhost:5173
+      - key: FIREBASE_PROJECT_ID
+        value: orbit-platform-2026
+      - key: FIREBASE_CLIENT_EMAIL
+        sync: false
+      - key: FIREBASE_PRIVATE_KEY
+        sync: false
+      - key: INITIAL_SUPER_ADMIN_SETUP_KEY
+        sync: false
+      - key: SUPER_ADMIN_BOOTSTRAP_UIDS
+        sync: false
+      - key: INTEGRATION_ENCRYPTION_KEY
+        sync: false
+      - key: EMAIL_SERVICE_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: ADMIN_NOTIFICATION_EMAIL
+        sync: false

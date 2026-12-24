@@ -73,7 +73,7 @@ export default function LoginPage() {
     setResettingPassword(true);
     try {
       await resetPassword(address);
-      setNotice('If an account exists for this email, Firebase has sent a password reset link.');
+      setNotice('If an account exists for this email, a password reset link will be sent.');
     } catch (resetError) {
       setError(getAuthErrorMessage(resetError));
     } finally {

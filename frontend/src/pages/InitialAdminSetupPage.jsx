@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { ArrowRight, Command, LoaderCircle, LockKeyhole } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext.jsx';
-import { apiBaseUrl } from '../lib/api.js';
+import { apiBaseUrl, publicApiRequest } from '../lib/api.js';
 import { firebaseConfigured } from '../lib/firebase.js';
 
 export default function InitialAdminSetupPage() {
@@ -28,18 +28,12 @@ export default function InitialAdminSetupPage() {
 
     setSubmitting(true);
     try {
-      const response = await fetch(`${apiBaseUrl}/auth/bootstrap`, {
+      const body = await publicApiRequest('/auth/bootstrap', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, displayName, password, setupKey })
       });
-      const contentType = response.headers.get('content-type') || '';
-      const body = contentType.includes('application/json') ? await response.json() : {};
-      if (!response.ok) {
-        throw new Error(body.error || `Initial setup failed (${response.status}).`);
-      }
 
-      setCreatedUser(body.user);
+      setCreatedUser({ ...body.user, emailSent: body.emailSent });
       setEmail(body.user.email);
       setPassword('');
       setConfirmPassword('');
@@ -94,6 +88,7 @@ export default function InitialAdminSetupPage() {
                 ))}
               </dl>
               <p className="text-xs leading-5 text-slate-500">These values were saved to <code>userProfiles/{createdUser.uid}</code>. Role and status are assigned by the server.</p>
+              <p role={createdUser.emailSent ? 'status' : 'alert'} className={`text-xs leading-5 ${createdUser.emailSent ? 'text-emerald-700' : 'text-amber-800'}`}>{createdUser.emailSent ? 'A welcome email with email-verification and password-setup links was sent.' : 'The account is ready, but email delivery was not available. Configure the backend email provider and send the setup links before production use.'}</p>
               <Link to="/sign-in" state={{ email: createdUser.email }} className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700">Continue to sign in <ArrowRight size={16} /></Link>
             </div>
           ) : (

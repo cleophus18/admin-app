@@ -4,6 +4,7 @@ import { authenticate } from '../middleware/authenticate.js';
 import { requireBusinessAccess, requireSuperAdmin } from '../middleware/authorize.js';
 import { createBusiness, getBusiness, listBusinesses } from '../services/businesses.js';
 import { getFirestore } from 'firebase-admin/firestore';
+import { sendWelcomeEmail } from '../services/email.js';
 
 const router = Router();
 const httpUrl = z.string().url().refine((value) => ['http:', 'https:'].includes(new URL(value).protocol), 'must use HTTP or HTTPS');
@@ -41,7 +42,14 @@ router.post('/', requireSuperAdmin, async (req, res, next) => {
   }
   try {
     const result = await createBusiness(parsed.data, req.user.uid);
-    res.status(201).json(result);
+    let emailSent = false;
+    try {
+      await sendWelcomeEmail(result.administrator.email, parsed.data.admin.displayName);
+      emailSent = true;
+    } catch (emailError) {
+      console.error('Business administrator verification email failed:', { code: emailError.code ?? 'email/unknown' });
+    }
+    res.status(201).json({ ...result, emailSent });
   } catch (error) {
     if (error.code === 'auth/email-already-exists') {
       return res.status(409).json({ error: 'An account with that email already exists.' });

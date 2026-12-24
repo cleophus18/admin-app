@@ -1,16 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createServer } from 'node:http';
+import { startTestServer } from '../test-support/server.js';
 
 process.env.FRONTEND_ORIGIN = 'http://localhost:5173';
+process.env.FRONTEND_URL = 'https://orbit-platform-2026.web.app';
 const { default: app } = await import('../src/app.js');
 
 async function requestPreflight(origin) {
-  const server = createServer(app);
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const server = await startTestServer(app);
   try {
-    const { port } = server.address();
-    return await fetch(`http://127.0.0.1:${port}/api/auth/me`, {
+    return await fetch(new URL('/api/auth/me', server.baseUrl), {
       method: 'OPTIONS',
       headers: {
         Origin: origin,
@@ -19,7 +18,7 @@ async function requestPreflight(origin) {
       }
     });
   } finally {
-    await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+    await server.close();
   }
 }
 
@@ -29,10 +28,27 @@ test('CORS allows the ORBIT production and configured local frontend origins', a
     assert.equal(response.status, 204);
     assert.equal(response.headers.get('access-control-allow-origin'), origin);
     assert.match(response.headers.get('access-control-allow-headers'), /authorization/i);
+    assert.match(response.headers.get('access-control-allow-methods'), /GET/i);
   }
 });
 
 test('CORS does not allow unconfigured origins', async () => {
   const response = await requestPreflight('https://untrusted.example');
   assert.equal(response.headers.get('access-control-allow-origin'), null);
+  assert.equal(response.headers.get('access-control-allow-headers'), null);
+  assert.equal(response.headers.get('access-control-allow-methods'), null);
+});
+
+test('health endpoint returns status with API security headers', async () => {
+  const server = await startTestServer(app);
+  try {
+    const response = await fetch(new URL('/api/health', server.baseUrl));
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { status: 'ok' });
+    assert.equal(response.headers.get('x-powered-by'), null);
+    assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(response.headers.get('x-frame-options'), 'SAMEORIGIN');
+  } finally {
+    await server.close();
+  }
 });

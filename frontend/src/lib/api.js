@@ -1,10 +1,17 @@
+import { signOut } from 'firebase/auth';
 import { auth } from './firebase.js';
 
-export const apiBaseUrl = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '');
+const configuredApiUrl = __API_BASE_URL__.trim();
+export const apiBaseUrl = (configuredApiUrl || (import.meta.env.DEV ? '/api' : '')).replace(/\/+$/, '');
 const API_REQUEST_TIMEOUT_MS = 45000;
 
-export async function apiRequest(path, options = {}) {
-  if (!auth?.currentUser) throw new Error('You must be signed in to do that.');
+async function performApiRequest(path, options, requireAuthentication) {
+  if (!apiBaseUrl) {
+    throw new Error('VITE_API_URL must be configured for production builds.');
+  }
+  if (requireAuthentication && !auth?.currentUser) {
+    throw new Error('You must be signed in to do that.');
+  }
   const endpoint = `${apiBaseUrl}/${path.replace(/^\/+/, '')}`;
   const controller = new AbortController();
   const timeoutError = new Error('ORBIT_API_TIMEOUT');
@@ -17,14 +24,14 @@ export async function apiRequest(path, options = {}) {
   });
 
   const request = async () => {
-    const token = await auth.currentUser.getIdToken();
+    const token = requireAuthentication ? await auth.currentUser.getIdToken() : null;
     const response = await fetch(endpoint, {
       ...options,
       signal: controller.signal,
       headers: {
         'Content-Type': 'application/json',
         ...options.headers,
-        Authorization: `Bearer ${token}`
+        ...(token ? { Authorization: `Bearer ${token}` } : {})
       }
     });
 
@@ -38,6 +45,7 @@ export async function apiRequest(path, options = {}) {
       }
     }
     if (response.status === 401) {
+      if (requireAuthentication && auth?.currentUser) await signOut(auth);
       throw new Error(body?.error || 'Your sign-in session has expired. Please sign in again.');
     }
     if (!response.ok) {
@@ -59,4 +67,12 @@ export async function apiRequest(path, options = {}) {
   } finally {
     clearTimeout(timeoutId);
   }
+}
+
+export function apiRequest(path, options = {}) {
+  return performApiRequest(path, options, true);
+}
+
+export function publicApiRequest(path, options = {}) {
+  return performApiRequest(path, options, false);
 }

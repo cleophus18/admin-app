@@ -4,23 +4,6 @@
       "emailPassword": true
     }
   },
-  "functions": [
-    {
-      "source": "backend",
-      "codebase": "default",
-      "ignore": [
-        "node_modules",
-        ".git",
-        ".firebase",
-        "firebase-debug.log",
-        "firebase-debug.*",
-        "*.local"
-      ],
-      "predeploy": [
-        "npm --prefix backend test"
-      ]
-    }
-  ],
   "firestore": {
     "rules": "backend/firestore.rules"
   },
@@ -32,7 +15,7 @@
       "**/node_modules/**"
     ],
     "predeploy": [
-      "npm --prefix frontend run build"
+      "node scripts/firebase-predeploy.mjs build"
     ],
     "rewrites": [
       {

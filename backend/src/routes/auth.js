@@ -1,7 +1,9 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { authenticate } from '../middleware/authenticate.js';
+import { authAttemptLimiter } from '../middleware/rateLimits.js';
 import { isValidBootstrapKey, provisionInitialSuperAdmin } from '../services/adminBootstrap.js';
+import { sendPasswordResetEmail, sendVerificationEmail, sendWelcomeEmail } from '../services/email.js';
 
 const router = Router();
 const bootstrapSchema = z.object({
@@ -11,7 +13,7 @@ const bootstrapSchema = z.object({
   password: z.string().min(12).max(128)
 });
 
-router.post('/bootstrap', async (req, res, next) => {
+router.post('/bootstrap', authAttemptLimiter, async (req, res, next) => {
   const configuredKey = process.env.INITIAL_SUPER_ADMIN_SETUP_KEY ?? '';
   if (!configuredKey) {
     return res.status(503).json({ error: 'Initial administrator setup is not enabled on the server.' });
@@ -26,7 +28,14 @@ router.post('/bootstrap', async (req, res, next) => {
 
   try {
     const user = await provisionInitialSuperAdmin(parsed.data);
-    return res.status(201).json({ user });
+    let emailSent = false;
+    try {
+      await sendWelcomeEmail(user.email, user.displayName);
+      emailSent = true;
+    } catch (emailError) {
+      console.error('Initial administrator verification email failed:', { code: emailError.code ?? 'email/unknown' });
+    }
+    return res.status(201).json({ user, emailSent });
   } catch (error) {
     if (error.code === 'auth/email-already-exists') {
       return res.status(409).json({ error: 'An account with that email already exists. Use the existing super-admin bootstrap process for existing accounts.' });
@@ -34,6 +43,36 @@ router.post('/bootstrap', async (req, res, next) => {
     if (error.code === 'bootstrap/already-completed') {
       return res.status(409).json({ error: 'Initial super-admin setup has already been completed.' });
     }
+    return next(error);
+  }
+});
+
+const emailSchema = z.object({
+  email: z.string().trim().email().transform((value) => value.toLowerCase())
+});
+
+router.post('/password-reset', authAttemptLimiter, async (req, res) => {
+  const parsed = emailSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: 'Enter a valid email address.' });
+  }
+
+  try {
+    await sendPasswordResetEmail(parsed.data.email);
+  } catch (error) {
+    console.error('Password reset email delivery failed:', { code: error.code ?? 'email/unknown' });
+  }
+  return res.status(202).json({ message: 'If an account exists for this email, a password reset link will be sent.' });
+});
+
+router.post('/verify-email', authenticate, authAttemptLimiter, async (req, res, next) => {
+  if (!req.user.email) {
+    return res.status(400).json({ error: 'This account does not have an email address.' });
+  }
+  try {
+    await sendVerificationEmail(req.user.email, req.user.displayName);
+    return res.status(202).json({ message: 'Verification email sent.' });
+  } catch (error) {
     return next(error);
   }
 });

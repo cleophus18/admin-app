@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { createUserWithEmailAndPassword, onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import { createUserWithEmailAndPassword, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { auth, firebaseConfigured } from '../lib/firebase.js';
-import { apiRequest } from '../lib/api.js';
+import { apiRequest, publicApiRequest } from '../lib/api.js';
 
 const AuthContext = createContext(null);
 
@@ -11,7 +11,6 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
   const [profileError, setProfileError] = useState('');
   const checkedUid = useRef(null);
-  const registering = useRef(false);
   const signInPending = useRef(false);
 
   useEffect(() => {
@@ -20,14 +19,6 @@ export function AuthProvider({ children }) {
       return undefined;
     }
     return onAuthStateChanged(auth, async (currentUser) => {
-      if (registering.current) {
-        checkedUid.current = null;
-        setUser(null);
-        setProfile(null);
-        setProfileError('');
-        setLoading(false);
-        return;
-      }
       if (!currentUser) {
         checkedUid.current = null;
         setUser(null);
@@ -92,7 +83,12 @@ export function AuthProvider({ children }) {
         registering.current = false;
       }
     },
-    resetPassword: (email) => sendPasswordResetEmail(auth, email),
+    resetPassword: async (email) => {
+      await publicApiRequest('/auth/password-reset', {
+        method: 'POST',
+        body: JSON.stringify({ email })
+      });
+    },
     signOut: () => signOut(auth)
   };
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -2,10 +2,9 @@
   "name": "orbit-backend",
   "version": "0.1.0",
   "private": true,
-  "main": "src/index.js",
   "type": "module",
   "scripts": {
-    "dev": "node --watch src/app.js",
+    "dev": "node --watch src/server.js",
     "start": "node src/server.js",
     "bootstrap:super-admin": "node scripts/bootstrap-super-admin.js",
     "test": "node --test"
@@ -14,8 +13,9 @@
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
     "firebase-admin": "^14.7.0",
-    "firebase-functions": "^7.4.1",
+    "helmet": "^8.1.0",
     "zod": "^4.6.7"
   },
   "engines": {
