@@ -21,7 +21,7 @@ const schema = z.object({
   FIREBASE_PRIVATE_KEY: z.string().optional(),
   EMAIL_SERVICE_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().optional(),
-  ADMIN_NOTIFICATION_EMAIL: z.string().email().optional().or(z.literal('')),
+  ADMIN_NOTIFICATION_EMAIL: z.string().trim().email().optional().or(z.literal('')),
   INITIAL_SUPER_ADMIN_SETUP_KEY: z.string().default('').refine(
     (value) => value.length === 0 || value.length >= 32,
     'must be empty or at least 32 characters'

@@ -48,12 +48,13 @@ Important backend settings:
 
 - `PORT`: Render supplies this in production; local default is `3000`.
 - `FRONTEND_URL`: canonical web app origin, used for CORS and Firebase action links.
-- `FRONTEND_ORIGIN`: optional comma-separated additional allowed origins (for example local Vite).
+- `FRONTEND_ORIGIN`: optional comma-separated additional allowed origins (for example local Vite and `https://cleophusprofile.web.app`).
 - `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`: Firebase Admin credentials; Render secrets only. The private key may use escaped `\n` sequences.
 - `INTEGRATION_ENCRYPTION_KEY`: 32 random bytes encoded as 64 hex characters.
 - `INITIAL_SUPER_ADMIN_SETUP_KEY`: optional one-time secret of at least 32 characters; remove it from Render after setup.
-- `EMAIL_SERVICE_API_KEY`, `EMAIL_FROM`: Resend API credentials and verified sender. Configure these as backend secrets; the backend never returns them.
-- `ADMIN_NOTIFICATION_EMAIL`: recipient for enquiry notifications.
+- `EMAIL_SERVICE_API_KEY`: Resend API key with permission to send email; configure it as a backend secret.
+- `EMAIL_FROM`: Resend sender address (or `Name <address>`); the sender domain must be verified in Resend.
+- `ADMIN_NOTIFICATION_EMAIL`: valid recipient address for public enquiry notifications. If unset, enquiries are still saved and marked with `email/no-recipient`.
 - `SUPER_ADMIN_BOOTSTRAP_UIDS`: optional allowlist used only by the existing bootstrap CLI.
 - `API_BASE_URL` / `VITE_API_URL`: configure the API base for the frontend build as `https://<render-service>.onrender.com/api`.
 
@@ -90,7 +91,7 @@ Authentication email/password provider configuration is retained under `auth.pro
 - Start command: `npm run start -w backend`
 - Health check path: `/api/health`
 
-Configure the `sync: false` variables in Render's environment settings, including Firebase Admin credentials, the integration encryption key, the one-time bootstrap key if needed, and email provider credentials. Set `FRONTEND_URL` to the actual production frontend origin. Render assigns `PORT`; do not hardcode a production port.
+Configure the `sync: false` variables in Render's environment settings, including Firebase Admin credentials, the integration encryption key, the one-time bootstrap key if needed, and the email settings: `EMAIL_SERVICE_API_KEY`, `EMAIL_FROM`, and `ADMIN_NOTIFICATION_EMAIL`. Set `EMAIL_FROM` to a sender verified in Resend and `ADMIN_NOTIFICATION_EMAIL` to the enquiry recipient. Set `FRONTEND_URL` to the actual production frontend origin. Render assigns `PORT`; do not hardcode a production port.
 
 For the first administrator, set `INITIAL_SUPER_ADMIN_SETUP_KEY`, visit `/setup`, create the account, then remove the setup key from Render. The backend sends a verification email if email delivery is configured. Existing Firebase Auth users can instead be provisioned with the backend CLI and an allowed UID:
 

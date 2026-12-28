@@ -35,3 +35,17 @@ test('email provider key and sender must be configured together', () => {
     assert.throws(getConfig, /EMAIL_SERVICE_API_KEY and EMAIL_FROM must be configured together/);
   });
 });
+
+test('notification recipient is trimmed and must be a valid email address', () => {
+  withEnvironment({
+    ADMIN_NOTIFICATION_EMAIL: ' enquiries@example.com '
+  }, () => {
+    assert.equal(getConfig().ADMIN_NOTIFICATION_EMAIL, 'enquiries@example.com');
+  });
+
+  withEnvironment({
+    ADMIN_NOTIFICATION_EMAIL: 'not-an-email'
+  }, () => {
+    assert.throws(getConfig, /ADMIN_NOTIFICATION_EMAIL/);
+  });
+});

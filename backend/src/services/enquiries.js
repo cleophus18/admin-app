@@ -13,7 +13,7 @@ export async function createEnquiry(input) {
 export function setEnquiryNotificationStatus(enquiryId, status, errorCode) {
   return getFirestore().collection('contactEnquiries').doc(enquiryId).update({
     emailNotificationStatus: status,
-    ...(errorCode ? { emailNotificationErrorCode: errorCode } : {}),
+    emailNotificationErrorCode: errorCode ?? FieldValue.delete(),
     emailNotificationUpdatedAt: FieldValue.serverTimestamp()
   });
 }
