@@ -36,13 +36,16 @@ async function withEmailEnvironment(values, fetchImplementation, callback) {
   }
 }
 
-async function postEnquiry() {
+async function postEnquiry({ origin, businessOriginMap = {}, body = enquiry, sendNotification } = {}) {
   const writes = { saved: [], statuses: [] };
   const router = createEnquiryRouter({
+    businessOriginMap,
+    enquiryLimiter: (req, res, next) => next(),
     createEnquiry: async (input) => {
       writes.saved.push(input);
       return 'saved-enquiry-id';
     },
+    sendEnquiryNotification: sendNotification,
     setEnquiryNotificationStatus: async (id, status, errorCode) => {
       writes.statuses.push({ id, status, errorCode });
     }
@@ -55,8 +58,11 @@ async function postEnquiry() {
   try {
     const response = await fetch(new URL('/api/enquiries', server.baseUrl), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(enquiry)
+      headers: {
+        'Content-Type': 'application/json',
+        ...(origin ? { Origin: origin } : {})
+      },
+      body: JSON.stringify(body)
     });
     return { status: response.status, body: await response.json(), writes };
   } finally {
@@ -138,4 +144,40 @@ test('Resend delivery failure preserves the enquiry and records the provider err
       errorCode: 'email/provider-error'
     }]);
   });
+});
+
+test('a configured Profile origin associates its registered business ID with the enquiry', async () => {
+  const businessId = 'registered-profile-business-id';
+  const result = await postEnquiry({
+    origin: 'https://cleophusprofile.web.app',
+    businessOriginMap: { 'https://cleophusprofile.web.app': businessId },
+    sendNotification: async () => {}
+  });
+
+  assert.equal(result.status, 201);
+  assert.deepEqual(result.writes.saved, [{ ...enquiry, businessId }]);
+  assert.deepEqual(result.body, { enquiryId: 'saved-enquiry-id', notificationSent: true });
+});
+
+test('an unknown origin leaves the enquiry unmapped', async () => {
+  const result = await postEnquiry({
+    origin: 'https://unmapped.example',
+    businessOriginMap: { 'https://cleophusprofile.web.app': 'registered-profile-business-id' },
+    sendNotification: async () => {}
+  });
+
+  assert.equal(result.status, 201);
+  assert.deepEqual(result.writes.saved, [enquiry]);
+});
+
+test('a public request cannot spoof an enquiry business ID', async () => {
+  const result = await postEnquiry({
+    origin: 'https://cleophusprofile.web.app',
+    businessOriginMap: { 'https://cleophusprofile.web.app': 'registered-profile-business-id' },
+    body: { ...enquiry, businessId: 'attacker-selected-id' },
+    sendNotification: async () => {}
+  });
+
+  assert.equal(result.status, 400);
+  assert.deepEqual(result.writes.saved, []);
 });

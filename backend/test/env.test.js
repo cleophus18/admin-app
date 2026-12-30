@@ -49,3 +49,29 @@ test('notification recipient is trimmed and must be a valid email address', () =
     assert.throws(getConfig, /ADMIN_NOTIFICATION_EMAIL/);
   });
 });
+
+test('enquiry business origin map accepts a canonical HTTP(S) origin and business ID', () => {
+  withEnvironment({
+    ENQUIRY_BUSINESS_ORIGIN_MAP: JSON.stringify({
+      'https://cleophusprofile.web.app': 'registered-profile-business-id'
+    })
+  }, () => {
+    assert.deepEqual(getConfig().ENQUIRY_BUSINESS_ORIGIN_MAP, {
+      'https://cleophusprofile.web.app': 'registered-profile-business-id'
+    });
+  });
+});
+
+test('enquiry business origin map rejects malformed JSON, non-origin URLs, and invalid IDs', () => {
+  for (const value of [
+    '{invalid json',
+    JSON.stringify({ 'https://cleophusprofile.web.app/path': 'business-id' }),
+    JSON.stringify({ 'javascript:alert(1)': 'business-id' }),
+    JSON.stringify({ 'https://cleophusprofile.web.app': '' }),
+    JSON.stringify({ 'https://cleophusprofile.web.app': 'invalid/business-id' })
+  ]) {
+    withEnvironment({ ENQUIRY_BUSINESS_ORIGIN_MAP: value }, () => {
+      assert.throws(getConfig, /ENQUIRY_BUSINESS_ORIGIN_MAP/);
+    });
+  }
+});

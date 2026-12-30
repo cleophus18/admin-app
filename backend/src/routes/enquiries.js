@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { enquiryLimiter } from '../middleware/rateLimits.js';
+import { getConfig } from '../config/env.js';
 import { sendEnquiryNotification } from '../services/email.js';
 import { createEnquiry, setEnquiryNotificationStatus } from '../services/enquiries.js';
 
@@ -15,16 +16,21 @@ export function createEnquiryRouter(dependencies = {}) {
   const saveEnquiry = dependencies.createEnquiry ?? createEnquiry;
   const sendNotification = dependencies.sendEnquiryNotification ?? sendEnquiryNotification;
   const updateNotificationStatus = dependencies.setEnquiryNotificationStatus ?? setEnquiryNotificationStatus;
+  const limitEnquiry = dependencies.enquiryLimiter ?? enquiryLimiter;
   const router = Router();
 
-  router.post('/', enquiryLimiter, async (req, res, next) => {
+  router.post('/', limitEnquiry, async (req, res, next) => {
     const parsed = enquirySchema.safeParse(req.body);
     if (!parsed.success) {
       return res.status(400).json({ error: 'Enter a valid name, email, subject, and enquiry message.' });
     }
 
     try {
-      const enquiryId = await saveEnquiry(parsed.data);
+      const businessId = dependencies.businessOriginMap?.[req.get('origin')];
+      const enquiryId = await saveEnquiry({
+        ...parsed.data,
+        ...(businessId ? { businessId } : {})
+      });
       let notificationFailed = false;
       let notificationError;
       try {
@@ -55,4 +61,6 @@ export function createEnquiryRouter(dependencies = {}) {
   return router;
 }
 
-export default createEnquiryRouter();
+export default createEnquiryRouter({
+  businessOriginMap: getConfig().ENQUIRY_BUSINESS_ORIGIN_MAP
+});

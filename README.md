@@ -55,6 +55,7 @@ Important backend settings:
 - `EMAIL_SERVICE_API_KEY`: Resend API key with permission to send email; configure it as a backend secret.
 - `EMAIL_FROM`: Resend sender address (or `Name <address>`); the sender domain must be verified in Resend.
 - `ADMIN_NOTIFICATION_EMAIL`: valid recipient address for public enquiry notifications. If unset, enquiries are still saved and marked with `email/no-recipient`.
+- `ENQUIRY_BUSINESS_ORIGIN_MAP`: backend-only JSON map from verified website origins to existing ORBIT business IDs. For Profile, configure `{"https://cleophusprofile.web.app":"<registered-business-id>"}` in Render after obtaining the business document ID from `businesses/{businessId}`. Leave it as `{}` to preserve unmapped enquiry behavior. Public request bodies cannot select a business ID.
 - `SUPER_ADMIN_BOOTSTRAP_UIDS`: optional allowlist used only by the existing bootstrap CLI.
 - `API_BASE_URL` / `VITE_API_URL`: configure the API base for the frontend build as `https://<render-service>.onrender.com/api`.
 

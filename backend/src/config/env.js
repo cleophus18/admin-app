@@ -2,6 +2,56 @@ import { z } from 'zod';
 
 const projectId = process.env.FIREBASE_PROJECT_ID || process.env.GCLOUD_PROJECT || process.env.GCP_PROJECT;
 
+const enquiryBusinessOriginMap = z.string().default('{}').transform((value, context) => {
+  let mapping;
+  try {
+    mapping = JSON.parse(value);
+  } catch {
+    context.addIssue({
+      code: 'custom',
+      message: 'must be a JSON object mapping HTTP(S) origins to business IDs'
+    });
+    return z.NEVER;
+  }
+  if (!mapping || typeof mapping !== 'object' || Array.isArray(mapping)) {
+    context.addIssue({
+      code: 'custom',
+      message: 'must be a JSON object mapping HTTP(S) origins to business IDs'
+    });
+    return z.NEVER;
+  }
+
+  const result = {};
+  for (const [origin, businessId] of Object.entries(mapping)) {
+    let url;
+    try {
+      url = new URL(origin);
+    } catch {
+      url = null;
+    }
+    if (!url || !['http:', 'https:'].includes(url.protocol) || url.origin !== origin) {
+      context.addIssue({
+        code: 'custom',
+        message: `contains an invalid HTTP(S) origin: ${origin}`
+      });
+    }
+    if (
+      typeof businessId !== 'string'
+      || businessId.length === 0
+      || businessId.trim() !== businessId
+      || businessId.includes('/')
+    ) {
+      context.addIssue({
+        code: 'custom',
+        message: `contains an invalid business ID for origin: ${origin}`
+      });
+    } else {
+      result[origin] = businessId;
+    }
+  }
+  return result;
+});
+
 const schema = z.object({
   PORT: z.coerce.number().int().positive().default(3000),
   FRONTEND_URL: z.string().url().refine((value) => ['http:', 'https:'].includes(new URL(value).protocol), 'must use HTTP or HTTPS')
@@ -19,6 +69,7 @@ const schema = z.object({
   FIREBASE_PROJECT_ID: z.string().min(1).default(projectId || 'local-project'),
   FIREBASE_CLIENT_EMAIL: z.string().email().optional().or(z.literal('')),
   FIREBASE_PRIVATE_KEY: z.string().optional(),
+  ENQUIRY_BUSINESS_ORIGIN_MAP: enquiryBusinessOriginMap,
   EMAIL_SERVICE_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().optional(),
   ADMIN_NOTIFICATION_EMAIL: z.string().trim().email().optional().or(z.literal('')),
