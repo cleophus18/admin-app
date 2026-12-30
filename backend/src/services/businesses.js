@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { encryptSecret, createIntegrationSecret } from './credentials.js';
+import { safeErrorDetails } from '../utils/safeErrorLogging.js';
 
 const db = () => getFirestore();
 
@@ -34,20 +35,21 @@ export async function getBusiness(businessId) {
   };
 }
 
-export async function createBusiness(input, creatorUid) {
-  const businessId = randomUUID();
-  const secret = createIntegrationSecret();
-  const auth = getAuth();
-  let createdUser;
+export async function createBusiness(input, creatorUid, dependencies = {}) {
+  const businessId = dependencies.businessId ?? randomUUID();
+  const administratorUid = dependencies.administratorUid ?? randomUUID();
+  const secret = (dependencies.createIntegrationSecret ?? createIntegrationSecret)();
+  const encryptedSecret = (dependencies.encryptSecret ?? encryptSecret)(secret);
+  const auth = dependencies.auth ?? getAuth();
+  const firestore = dependencies.firestore ?? db();
+  const serverTimestamp = dependencies.serverTimestamp ?? FieldValue.serverTimestamp;
+  const businessRef = firestore.collection('businesses').doc(businessId);
+  const profiles = firestore.collection('userProfiles');
+  const profileRef = profiles.doc(administratorUid);
+  let authCreationAttempted = false;
 
   try {
-    createdUser = await auth.createUser({
-      email: input.admin.email,
-      password: input.admin.temporaryPassword,
-      displayName: input.admin.displayName,
-      disabled: false
-    });
-    const timestamp = FieldValue.serverTimestamp();
+    const timestamp = serverTimestamp();
     const business = {
       name: input.name,
       description: input.description,
@@ -61,14 +63,14 @@ export async function createBusiness(input, creatorUid) {
       updatedAt: timestamp,
       integration: {
         status: 'pending',
-        secret: encryptSecret(secret),
+        secret: encryptedSecret,
         connectedAt: timestamp
       }
     };
-    const batch = db().batch();
-    batch.create(db().collection('businesses').doc(businessId), business);
-    batch.create(db().collection('userProfiles').doc(createdUser.uid), {
-      uid: createdUser.uid,
+    const batch = firestore.batch();
+    batch.create(businessRef, business);
+    batch.create(profileRef, {
+      uid: administratorUid,
       email: input.admin.email,
       displayName: input.admin.displayName,
       role: 'business_admin',
@@ -78,16 +80,37 @@ export async function createBusiness(input, creatorUid) {
       updatedAt: timestamp
     });
     await batch.commit();
+
+    authCreationAttempted = true;
+    const createdUser = await auth.createUser({
+      uid: administratorUid,
+      email: input.admin.email,
+      password: input.admin.temporaryPassword,
+      displayName: input.admin.displayName,
+      disabled: false
+    });
     return {
       business: { id: businessId, ...business, createdAt: undefined, updatedAt: undefined, integration: { status: 'pending' } },
       administrator: { uid: createdUser.uid, email: input.admin.email },
       integrationSecret: secret
     };
   } catch (error) {
-    if (createdUser) {
-      await auth.deleteUser(createdUser.uid).catch((cleanupError) => {
-        console.error('Failed to compensate for business provisioning error:', cleanupError.message);
-      });
+    try {
+      const cleanupBatch = firestore.batch();
+      cleanupBatch.delete(businessRef);
+      cleanupBatch.delete(profileRef);
+      await cleanupBatch.commit();
+    } catch (cleanupError) {
+      console.error('Failed to remove Firestore data after business registration failed:', safeErrorDetails(cleanupError));
+    }
+    if (authCreationAttempted) {
+      try {
+        await auth.deleteUser(administratorUid);
+      } catch (cleanupError) {
+        if (cleanupError?.code !== 'auth/user-not-found') {
+          console.error('Failed to remove Firebase Auth user after business registration failed:', safeErrorDetails(cleanupError));
+        }
+      }
     }
     throw error;
   }
