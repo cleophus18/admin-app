@@ -1,0 +1,17 @@
+[debug] [2026-12-30T11:39:17.382Z] ----------------------------------------------------------------------
+[debug] [2026-12-30T11:39:17.385Z] Command:       C:\Program Files\nodejs\node.exe C:\Users\cleot\AppData\Roaming\npm\node_modules\firebase-tools\lib\bin\firebase.js deploy
+[debug] [2026-12-30T11:39:17.385Z] CLI Version:   16.0.1
+[debug] [2026-12-30T11:39:17.385Z] Platform:      win32
+[debug] [2026-12-30T11:39:17.385Z] Node Version:  v24.13.1
+[debug] [2026-12-30T11:39:17.385Z] Detected Agent: unknown
+[debug] [2026-12-30T11:39:17.385Z] Time:          Wed Dec 30 2026 13:39:17 GMT+0200 (South Africa Standard Time)
+[debug] [2026-12-30T11:39:17.385Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-12-30T11:39:20.358Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-12-30T11:39:20.358Z] > authorizing via signed-in user (cleophustshinyelani@gmail.com)
+[debug] [2026-12-30T11:39:20.359Z] [iam] checking project orbit-platform-2026 for permissions ["datastore.indexes.create","datastore.indexes.delete","datastore.indexes.list","datastore.indexes.update","firebase.projects.get","firebase.projects.update","firebaseauth.configs.update","firebasehosting.sites.update"]
+[debug] [2026-12-30T11:39:20.369Z] Checked if tokens are valid: true, expires at: 1798633680233
+[debug] [2026-12-30T11:39:20.370Z] Checked if tokens are valid: true, expires at: 1798633680233
+[debug] [2026-12-30T11:39:20.370Z] >>> [apiv2][query] POST https://cloudresourcemanager.googleapis.com/v1/projects/orbit-platform-2026:testIamPermissions [none]
+[debug] [2026-12-30T11:39:20.371Z] >>> [apiv2][(partial)header] POST https://cloudresourcemanager.googleapis.com/v1/projects/orbit-platform-2026:testIamPermissions  x-goog-user-project=orbit-platform-2026
+[debug] [2026-12-30T11:39:20.371Z] >>> [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/orbit-platform-2026:testIamPermissions {"permissions":["datastore.indexes.create","datastore.indexes.delete","datastore.indexes.list","datastore.indexes.update","firebase.projects.get","firebase.projects.update","firebaseauth.configs.update","firebasehosting.sites.update"]}

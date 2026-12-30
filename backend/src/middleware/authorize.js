@@ -7,7 +7,7 @@ export function requireSuperAdmin(req, res, next) {
   return next();
 }
 
-export async function requireBusinessAccess(req, res, next) {
+export async function requireBusinessAccess(req, res, next, services = {}) {
   const requestedBusinessId = req.params.businessId;
   if (req.user?.role === 'super_admin') {
     return next();
@@ -16,7 +16,8 @@ export async function requireBusinessAccess(req, res, next) {
     return res.status(403).json({ error: 'You do not have access to this business.' });
   }
   try {
-    const business = await getFirestore().collection('businesses').doc(requestedBusinessId).get();
+    const business = await (services.firestore ?? getFirestore())
+      .collection('businesses').doc(requestedBusinessId).get();
     if (!business.exists || business.data().status !== 'active') {
       return res.status(403).json({ error: 'This business is not active.' });
     }
