@@ -7,8 +7,11 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { sendWelcomeEmail } from '../services/email.js';
 
 const router = Router();
-const httpUrl = z.string().url().refine((value) => ['http:', 'https:'].includes(new URL(value).protocol), 'must use HTTP or HTTPS');
-const createBusinessSchema = z.object({
+const httpUrl = z.string().url().refine((value) => {
+  if (!value || !URL.canParse(value)) return false;
+  return ['http:', 'https:'].includes(new URL(value).protocol);
+}, 'must use HTTP or HTTPS');
+export const createBusinessSchema = z.object({
   name: z.string().trim().min(1).max(120),
   description: z.string().trim().max(2000).default(''),
   category: z.string().trim().max(80).default('General'),
